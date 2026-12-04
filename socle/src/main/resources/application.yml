@@ -1,0 +1,22 @@
+spring:
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: "0"
+  datasource:
+    url: jdbc:postgresql://localhost:5432/socle
+    username: socle
+    password: ${DB_PASSWORD:socle_dev}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+
+flowable:
+  database-schema-update: true
+  async-executor-activate: true
+  history-level: audit
+
+socle:
+  security:
+    token-secret: ${SOCLE_TOKEN_SECRET:dev-secret-change-me}
+    token-ttl-seconds: ${SOCLE_TOKEN_TTL_SECONDS:3600}

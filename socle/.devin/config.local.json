@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Exec(dir)",
+      "Exec(java)",
+      "Exec(./mvnw.cmd)",
+      "Exec(PGPASSWORD=socle_dev psql)",
+      "Exec(seq)",
+      "Exec(sed)",
+      "Exec(break)",
+      "Exec(javac)",
+      "Exec(rm)",
+      "Exec(xargs wc)",
+      "Exec(./mvnw)",
+      "Exec(ls)",
+      "Exec(grep)"
+    ]
+  }
+}

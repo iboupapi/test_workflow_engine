@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GIRAFE — Application Cliente (Démo Socle Workflow)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- En-tête Ministère / Application Cliente -->
+  <header class="bg-emerald-900 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="text-xs uppercase tracking-wider text-emerald-200 font-semibold">
+          République du Sénégal • MFPTSP • DSI
+        </div>
+        <h1 class="text-xl font-bold">GIRAFE — Gestion des Actes Administratifs (Client Demo)</h1>
+        <p class="text-xs text-emerald-100 mt-0.5">Consommation du moteur BPMN Flowable via le Socle Centralisé</p>
+      </div>
+
+      <!-- Sélecteur de profil / rôle connecté -->
+      <div class="bg-emerald-950/70 border border-emerald-700 rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+        <div>
+          <label class="block text-[11px] uppercase text-emerald-300 font-semibold">Profil connecté</label>
+          <select id="roleSelect" class="mt-1 bg-white text-slate-900 text-sm font-medium rounded px-3 py-1.5 focus:outline-none">
+            <option value="0">1. Agent de Bureau (Moussa Diop)</option>
+            <option value="1">2. Chef de Bureau (Fatou Ndiaye)</option>
+            <option value="2">3. Chef de Division (Amadou Fall)</option>
+            <option value="3">4. Division / S-Visa (Awa Sow)</option>
+            <option value="4">5. DGFP (Ibrahima Sarr)</option>
+            <option value="5">6. Secrétariat Général - SG (Cheikh Ba)</option>
+            <option value="6">7. Secrétariat Gouv. - SGG (Mariama Gueye)</option>
+            <option value="7">8. Numéroteur (Ousmane Kane)</option>
+          </select>
+        </div>
+        <div class="text-xs text-emerald-200 border-t sm:border-t-0 sm:border-l border-emerald-800 pt-2 sm:pt-0 sm:pl-3">
+          <div>Groupe Flowable :</div>
+          <code id="activeGroupBadge" class="text-amber-300 font-mono text-[11px]">AGENT_BUREAU:BUREAU:INITIATION</code>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notification / Bannière feedback -->
+  <div id="toast" class="hidden max-w-7xl mx-auto px-4 mt-4">
+    <div id="toastInner" class="rounded-lg px-4 py-3 text-sm font-medium shadow-sm"></div>
+  </div>
+
+  <!-- Contenu principal -->
+  <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- COLONNE GAUCHE : Initiation & Suivi / Audit d'un dossier -->
+    <div class="lg:col-span-5 space-y-6">
+
+      <!-- Carte Initiation d'un projet d'acte -->
+      <section id="initiationCard" class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-slate-800 text-base">Initier un projet d'acte</h2>
+          <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-medium">Circuit Court</span>
+        </div>
+        <p class="text-xs text-slate-500 mb-4">
+          Selon les règles GIRAFE, seuls l'Agent de Bureau, le Chef de Bureau et le Chef de Division peuvent initier un projet.
+        </p>
+
+        <form id="startForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Référence du dossier (businessKey)</label>
+            <input id="businessKeyInput" type="text" required
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+              placeholder="Ex: GIRAFE-AVANC-2026-01" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Objet de l'acte administratif</label>
+            <input id="objetInput" type="text" required
+              value="Avancement d'échelon — Matricule 684920/B"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+          </div>
+          <button type="submit" id="startBtn"
+            class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm py-2.5 rounded-lg transition">
+            Démarrer le circuit de validation
+          </button>
+        </form>
+        <div id="cannotInitiateMsg" class="hidden mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+          Ce profil (<span id="cannotInitiateRole"></span>) est un rôle de contrôle/validation et ne peut pas initier de dossier dans GIRAFE.
+        </div>
+      </section>
+
+      <!-- Carte Suivi & Historique d'audit -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <h2 class="font-bold text-slate-800 text-base mb-3">Traçabilité & Historique du dossier</h2>
+        <div class="flex gap-2 mb-4">
+          <input id="searchKeyInput" type="text"
+            class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+            placeholder="Saisir un businessKey (ex: GIRAFE-AVANC-2026-01)" />
+          <button id="searchBtn" type="button"
+            class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg">
+            Suivre
+          </button>
+        </div>
+
+        <div id="dossierTracker" class="text-sm text-slate-500">
+          Créez ou recherchez un dossier pour voir sa position actuelle et le journal complet des actions.
+        </div>
+      </section>
+    </div>
+
+    <!-- COLONNE DROITE : Bannette de tâches du rôle actif -->
+    <div class="lg:col-span-7">
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+          <div>
+            <h2 class="font-bold text-slate-800 text-lg">Bannette de traitement — <span id="inboxRoleTitle" class="text-emerald-700">Agent de Bureau</span></h2>
+            <p class="text-xs text-slate-500 mt-0.5">Dossiers en attente d'action pour ce profil dans le socle</p>
+          </div>
+          <button id="refreshBtn" type="button"
+            class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-lg">
+            Actualiser
+          </button>
+        </div>
+
+        <div id="tasksContainer" class="space-y-4">
+          <!-- Cartes de tâches injectées par JS -->
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const ROLES = [
+      {
+        label: "Agent de Bureau",
+        actor: "Moussa Diop (Agent de Bureau)",
+        roleCode: "AGENT_BUREAU",
+        group: "AGENT_BUREAU:BUREAU:INITIATION",
+        canInitiate: true,
+        canReject: false,
+        approveLabel: "Soumettre au Chef de Bureau"
+      },
+      {
+        label: "Chef de Bureau",
+        actor: "Fatou Ndiaye (Chef de Bureau)",
+        roleCode: "CHEF_BUREAU",
+        group: "CHEF_BUREAU:BUREAU:VALIDATION",
+        canInitiate: true,
+        canReject: true,
+        approveLabel: "Valider (1ère validation)"
+      },
+      {
+        label: "Chef de Division",
+        actor: "Amadou Fall (Chef de Division)",
+        roleCode: "CHEF_DIVISION",
+        group: "CHEF_DIVISION:DIVISION:VALIDATION",
+        canInitiate: true,
+        canReject: true,
+        approveLabel: "Valider régularité & transmettre au S-Visa"
+      },
+      {
+        label: "Division / S-Visa",
+        actor: "Awa Sow (Division / S-Visa)",
+        roleCode: "DIVISION_SVISA",
+        group: "DIVISION_SVISA:VISA:CONTROLE",
+        canInitiate: false,
+        canReject: true,
+        approveLabel: "Apposer Visa & transmettre DGFP"
+      },
+      {
+        label: "DGFP",
+        actor: "Ibrahima Sarr (DGFP)",
+        roleCode: "DGFP",
+        group: "DGFP:CARRIERE:VALIDATION",
+        canInitiate: false,
+        canReject: true,
+        approveLabel: "Valider conformité carrière"
+      },
+      {
+        label: "Secrétariat Général (SG)",
+        actor: "Cheikh Ba (SG)",
+        roleCode: "SG",
+        group: "SG:CABINET:SUPERVISION",
+        canInitiate: false,
+        canReject: true,
+        approveLabel: "Valider supervision SG"
+      },
+      {
+        label: "Secrétariat Général du Gouv. (SGG)",
+        actor: "Mariama Gueye (SGG)",
+        roleCode: "SGG",
+        group: "SGG:JURIDIQUE:VALIDATION",
+        canInitiate: false,
+        canReject: true,
+        approveLabel: "Valider conformité juridique finale"
+      },
+      {
+        label: "Numéroteur",
+        actor: "Ousmane Kane (Numéroteur)",
+        roleCode: "NUMEROTEUR",
+        group: "NUMEROTEUR:FINALISATION:ACTE",
+        canInitiate: false,
+        canReject: false,
+        approveLabel: "Attribuer le numéro officiel & Clôturer"
+      }
+    ];
+
+    let currentRole = ROLES[0];
+    let trackedBusinessKey = "";
+
+    const roleSelect = document.getElementById("roleSelect");
+    const activeGroupBadge = document.getElementById("activeGroupBadge");
+    const inboxRoleTitle = document.getElementById("inboxRoleTitle");
+    const tasksContainer = document.getElementById("tasksContainer");
+    const businessKeyInput = document.getElementById("businessKeyInput");
+
+    function suggestBusinessKey() {
+      const rand = Math.floor(100 + Math.random() * 900);
+      businessKeyInput.value = `GIRAFE-AVANC-2026-${rand}`;
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById("toast");
+      const inner = document.getElementById("toastInner");
+      toast.classList.remove("hidden");
+      inner.className = isError
+        ? "rounded-lg px-4 py-3 text-sm font-medium shadow-sm bg-red-100 text-red-900 border border-red-300"
+        : "rounded-lg px-4 py-3 text-sm font-medium shadow-sm bg-emerald-100 text-emerald-900 border border-emerald-300";
+      inner.textContent = msg;
+      setTimeout(() => toast.classList.add("hidden"), 5000);
+    }
+
+    function updateRoleUI() {
+      currentRole = ROLES[parseInt(roleSelect.value, 10)];
+      activeGroupBadge.textContent = currentRole.group;
+      inboxRoleTitle.textContent = currentRole.label;
+
+      const startForm = document.getElementById("startForm");
+      const cannotMsg = document.getElementById("cannotInitiateMsg");
+      if (currentRole.canInitiate) {
+        startForm.classList.remove("hidden");
+        cannotMsg.classList.add("hidden");
+      } else {
+        startForm.classList.add("hidden");
+        cannotMsg.classList.remove("hidden");
+        document.getElementById("cannotInitiateRole").textContent = currentRole.label;
+      }
+
+      loadTasks();
+    }
+
+    async function loadTasks() {
+      tasksContainer.innerHTML = `<div class="text-sm text-slate-400">Chargement de la bannette...</div>`;
+      try {
+        const res = await fetch(`/debug/flowable/tasks?group=${encodeURIComponent(currentRole.group)}`);
+        const tasks = await res.json();
+
+        if (!tasks || tasks.length === 0) {
+          tasksContainer.innerHTML = `
+            <div class="border border-dashed border-slate-300 rounded-xl p-8 text-center">
+              <p class="text-sm font-medium text-slate-600">Aucun dossier en attente pour ${currentRole.label}</p>
+              <p class="text-xs text-slate-400 mt-1">Changez de profil en haut ou initiez un nouveau dossier à gauche.</p>
+            </div>`;
+          return;
+        }
+
+        tasksContainer.innerHTML = tasks.map(t => `
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/60 hover:border-emerald-400 transition">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-bold bg-slate-800 text-white px-2.5 py-1 rounded">${t.businessKey || "SANS-REF"}</span>
+                <span class="text-xs font-semibold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full">${t.name}</span>
+              </div>
+              <button type="button" onclick="trackDossier('${t.businessKey}')" class="text-xs text-emerald-700 hover:underline font-medium">
+                Voir historique →
+              </button>
+            </div>
+
+            <p class="text-sm font-medium text-slate-800 mb-2">${t.objet || "Acte administratif GIRAFE"}</p>
+
+            ${t.derniereDecision === "REJETE" && t.motifRejet ? `
+              <div class="mb-3 p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800">
+                <strong>Dossier renvoyé suite à rejet :</strong> ${t.motifRejet}
+              </div>
+            ` : ""}
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-slate-200">
+              <button type="button" onclick="completeTask('${t.taskId}', '${t.businessKey}', 'APPROUVE')"
+                class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+                ✓ ${currentRole.approveLabel}
+              </button>
+
+              ${currentRole.canReject ? `
+                <div class="flex-1 flex gap-2">
+                  <input id="motif-${t.taskId}" type="text" placeholder="Motif obligatoire en cas de rejet..."
+                    class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:border-red-500" />
+                  <button type="button" onclick="rejectTask('${t.taskId}', '${t.businessKey}')"
+                    class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-2 rounded-lg whitespace-nowrap">
+                    ✕ Rejeter
+                  </button>
+                </div>
+              ` : ""}
+            </div>
+          </div>
+        `).join("");
+      } catch (e) {
+        tasksContainer.innerHTML = `<div class="text-sm text-red-600">Erreur de communication avec le socle.</div>`;
+      }
+    }
+
+    async function completeTask(taskId, businessKey, decision, motif = "") {
+      const params = new URLSearchParams({
+        decision,
+        acteur: currentRole.actor
+      });
+      if (motif) params.append("motifRejet", motif);
+
+      const res = await fetch(`/debug/flowable/tasks/${encodeURIComponent(taskId)}/complete?${params.toString()}`, {
+        method: "POST"
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        showToast(data.error, true);
+        return;
+      }
+
+      if (data.ended) {
+        showToast(`Dossier ${businessKey} validé, numéroté et clôturé avec succès !`);
+      } else if (decision === "REJETE") {
+        const nextName = data.nextTasks?.[0]?.name || "étape précédente";
+        showToast(`Dossier ${businessKey} rejeté et renvoyé vers : ${nextName}`, true);
+      } else {
+        const nextName = data.nextTasks?.[0]?.name || "étape suivante";
+        showToast(`Action enregistrée. Dossier ${businessKey} transmis à : ${nextName}`);
+      }
+
+      await loadTasks();
+      if (businessKey) await trackDossier(businessKey);
+    }
+
+    function rejectTask(taskId, businessKey) {
+      const input = document.getElementById(`motif-${taskId}`);
+      const motif = input ? input.value.trim() : "";
+      if (!motif) {
+        showToast("Règle d'or GIRAFE : tout rejet doit être explicitement motivé.", true);
+        if (input) input.focus();
+        return;
+      }
+      completeTask(taskId, businessKey, "REJETE", motif);
+    }
+
+    async function trackDossier(businessKey) {
+      if (!businessKey) return;
+      trackedBusinessKey = businessKey;
+      document.getElementById("searchKeyInput").value = businessKey;
+      const tracker = document.getElementById("dossierTracker");
+      tracker.innerHTML = `<div class="text-xs text-slate-400">Chargement de l'historique...</div>`;
+
+      const res = await fetch(`/debug/flowable/dossiers/${encodeURIComponent(businessKey)}`);
+      const data = await res.json();
+
+      if (data.error) {
+        tracker.innerHTML = `<div class="text-xs text-red-600">${data.error}</div>`;
+        return;
+      }
+
+      const d = data.dossier;
+      const currentStep = d.ended
+        ? `<span class="text-emerald-700 font-bold">CLÔTURÉ / NUMÉROTÉ</span>`
+        : `<span class="text-amber-700 font-bold">${d.activeTasks.map(t => t.name).join(", ")}</span>`;
+
+      tracker.innerHTML = `
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 mb-3 text-xs space-y-1">
+          <div><strong>Dossier :</strong> <span class="font-mono">${d.businessKey}</span></div>
+          <div><strong>Circuit :</strong> ${d.processKey}</div>
+          <div><strong>Position actuelle :</strong> ${currentStep}</div>
+          <div class="text-[11px] text-slate-400">Instance Flowable : ${d.instanceId}</div>
+        </div>
+        <div class="space-y-2 max-h-80 overflow-y-auto pr-1">
+          ${d.history.map(h => {
+            const isDone = !!h.endTime;
+            const isRejected = h.decision === "REJETE";
+            const badge = !isDone
+              ? `<span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-semibold">En cours</span>`
+              : isRejected
+                ? `<span class="text-[10px] bg-red-100 text-red-800 px-2 py-0.5 rounded font-semibold">Rejeté</span>`
+                : `<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-semibold">Validé</span>`;
+
+            return `
+              <div class="border-l-2 ${!isDone ? "border-amber-500" : isRejected ? "border-red-500" : "border-emerald-600"} pl-3 py-1 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-slate-800">${h.name}</span>
+                  ${badge}
+                </div>
+                <div class="text-slate-600">${h.assignee ? "Acteur : " + h.assignee : "En attente de prise en charge"}</div>
+                ${h.motifRejet ? `<div class="text-red-700 mt-0.5">Motif : ${h.motifRejet}</div>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    document.getElementById("startForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const businessKey = businessKeyInput.value.trim();
+      const objet = document.getElementById("objetInput").value.trim();
+
+      const params = new URLSearchParams({
+        processKey: "girafe-circuit-court",
+        businessKey,
+        roleInitiateur: currentRole.roleCode,
+        objet,
+        acteur: currentRole.actor
+      });
+
+      const res = await fetch(`/debug/flowable/start?${params.toString()}`, { method: "POST" });
+      const data = await res.json();
+
+      if (data.error) {
+        showToast(data.error, true);
+        return;
+      }
+
+      showToast(`Dossier ${businessKey} initié par ${currentRole.label} !`);
+      suggestBusinessKey();
+      await loadTasks();
+      await trackDossier(businessKey);
+    });
+
+    document.getElementById("searchBtn").addEventListener("click", () => {
+      const key = document.getElementById("searchKeyInput").value.trim();
+      if (key) trackDossier(key);
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", loadTasks);
+    roleSelect.addEventListener("change", updateRoleUI);
+
+    suggestBusinessKey();
+    updateRoleUI();
+  </script>
+</body>
+</html>

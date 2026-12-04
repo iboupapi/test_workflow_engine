@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:flowable="http://flowable.org/bpmn"
+                  id="Definitions_0ta17lf"
+                  targetNamespace="http://bpmn.io/schema/bpmn"
+                  exporter="bpmn-js (https://demo.bpmn.io)"
+                  exporterVersion="18.33.0">
+  <bpmn:collaboration id="Collaboration_046mclp">
+    <bpmn:participant id="Participant_18knk3u" name="demo" processRef="demo-validation" />
+  </bpmn:collaboration>
+  <bpmn:process id="demo-validation" name="Demo Validation" isExecutable="true">
+    <bpmn:startEvent id="Event_0l8cekg" name="Start">
+      <bpmn:outgoing>Flow_1f516uk</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Activity_0q97w9a" name="Validation" flowable:candidateGroups="BUREAU:B-RH-1:VALIDEUR">
+      <bpmn:incoming>Flow_1f516uk</bpmn:incoming>
+      <bpmn:outgoing>Flow_1k2gygu</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="Event_1jfpsfd" name="End Validé">
+      <bpmn:incoming>Flow_0fo2t2o</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="Gateway_01kih03">
+      <bpmn:incoming>Flow_1k2gygu</bpmn:incoming>
+      <bpmn:outgoing>Flow_0fo2t2o</bpmn:outgoing>
+      <bpmn:outgoing>Flow_1qnmpy2</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Event_1vtfkx0" name="End Rejet">
+      <bpmn:incoming>Flow_1qnmpy2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1f516uk" sourceRef="Event_0l8cekg" targetRef="Activity_0q97w9a" />
+    <bpmn:sequenceFlow id="Flow_1k2gygu" sourceRef="Activity_0q97w9a" targetRef="Gateway_01kih03" />
+    <bpmn:sequenceFlow id="Flow_0fo2t2o" name="'APPROUVE'" sourceRef="Gateway_01kih03" targetRef="Event_1jfpsfd">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${derniereDecision == 'APPROUVE'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_1qnmpy2" name="'REJETE'" sourceRef="Gateway_01kih03" targetRef="Event_1vtfkx0">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${derniereDecision == 'REJETE'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_046mclp">
+      <bpmndi:BPMNShape id="Participant_18knk3u_di" bpmnElement="Participant_18knk3u" isHorizontal="true">
+        <dc:Bounds x="160" y="90" width="600" height="250" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0l8cekg_di" bpmnElement="Event_0l8cekg">
+        <dc:Bounds x="212" y="132" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="218" y="175" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0q97w9a_di" bpmnElement="Activity_0q97w9a">
+        <dc:Bounds x="300" y="110" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1jfpsfd_di" bpmnElement="Event_1jfpsfd">
+        <dc:Bounds x="562" y="132" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="554" y="175" width="53" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_01kih03_di" bpmnElement="Gateway_01kih03" isMarkerVisible="true">
+        <dc:Bounds x="445" y="125" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1vtfkx0_di" bpmnElement="Event_1vtfkx0">
+        <dc:Bounds x="562" y="222" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="556" y="265" width="49" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1f516uk_di" bpmnElement="Flow_1f516uk">
+        <di:waypoint x="248" y="150" />
+        <di:waypoint x="300" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1k2gygu_di" bpmnElement="Flow_1k2gygu">
+        <di:waypoint x="400" y="150" />
+        <di:waypoint x="445" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0fo2t2o_di" bpmnElement="Flow_0fo2t2o">
+        <di:waypoint x="495" y="150" />
+        <di:waypoint x="562" y="150" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="496" y="132" width="66" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1qnmpy2_di" bpmnElement="Flow_1qnmpy2">
+        <di:waypoint x="470" y="175" />
+        <di:waypoint x="470" y="240" />
+        <di:waypoint x="562" y="240" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="462" y="204.5" width="47" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
